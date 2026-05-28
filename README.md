@@ -5,7 +5,7 @@
 ![Ollama](https://img.shields.io/badge/LLM-Ollama-534AB7)
 ![Status](https://img.shields.io/badge/status-personal%20project-BA7517)
 
-Aura.ai is a local-first resume intelligence app that compares a resume against a target job description, scores ATS fit, explains the gaps, and generates a fact-preserving optimized resume draft when the uploaded resume contains enough evidence.
+Aura.ai is a resume intelligence app that compares a resume against a target job description, scores ATS fit, explains the gaps, and generates a fact-preserving optimized resume draft when the uploaded resume contains enough evidence.
 
 The project is built as a personal full-stack AI portfolio project: a FastAPI analysis engine, a React dashboard, local Ollama models, deterministic ATS scoring, RAG-style resume evidence retrieval, and PDF export for the generated resume.
 
@@ -28,7 +28,7 @@ The project is built as a personal full-stack AI portfolio project: a FastAPI an
 - Optional spaCy enrichment for organizations, locations, email, phone, and skills.
 - Fact-preserving resume generation with a policy gate to avoid invented claims.
 - PDF export for the optimized resume.
-- Local profile override support for personal portfolio demos without committing private data.
+- Local profile override support for personal portfolio demos.
 
 ## Tech Stack
 
@@ -253,18 +253,17 @@ The analysis endpoints return a large report. The fields used by the UI are:
 
 ## Production Notes
 
-This app is designed for private/local analysis. For a real deployment, apply these controls before exposing it publicly:
+Before exposing the app publicly, apply these deployment controls:
 
 - Set `CORS_ORIGINS` to the deployed frontend origin instead of `*`.
 - Put FastAPI behind a reverse proxy with HTTPS termination.
 - Run Uvicorn with a process manager such as Gunicorn/Uvicorn workers on Linux, or a managed container platform.
-- Keep Ollama on a private network. Do not expose the Ollama port directly to the internet.
-- Add authentication before accepting resumes from real users.
+- Keep Ollama reachable only by the backend. Do not expose the Ollama port directly to the internet.
+- Add authentication before accepting uploads from public users.
 - Add rate limiting and upload throttling at the proxy/API layer.
-- Store no uploaded resumes unless a user explicitly opts in. Current processing uses temporary files.
 - Send application logs to a managed log sink instead of committing log files.
 - Monitor latency and memory usage; embedding every resume chunk can be expensive.
-- Pin Python dependencies with a lock workflow before deploying to a regulated environment.
+- Pin Python dependencies with a lock workflow before production deployment.
 
 ## Deployment Checklist
 
@@ -276,11 +275,11 @@ This app is designed for private/local analysis. For a real deployment, apply th
 - [ ] Confirm `/api/health` returns healthy.
 - [ ] Run a test PDF, DOCX, and TXT upload.
 - [ ] Confirm PDF export works for generated resumes.
-- [ ] Verify logs do not include resume contents or secrets.
+- [ ] Review application logs for useful error context without noisy request payloads.
 
 ## Local Profile Overrides
 
-`backend/resume_profile_overrides.py` can load `backend/resume_profile_overrides.json` for personal demos. That JSON file is intentionally ignored because it can contain private contact details.
+`backend/resume_profile_overrides.py` can load `backend/resume_profile_overrides.json` for personal demos. That JSON file is ignored by default so each developer can keep their own demo values locally.
 
 To use it:
 
@@ -320,10 +319,6 @@ python -m py_compile main.py scorer.py llm_analysis.py parser.py extractor.py re
 | spaCy model warning | Run `python -m spacy download en_core_web_sm`; enrichment degrades gracefully without it. |
 | CORS errors | Add your frontend URL to `CORS_ORIGINS`. |
 | PDF export fails | Confirm `fpdf2` is installed from `backend/requirements.txt`. |
-
-## Privacy
-
-Aura.ai is local-first: uploaded resumes are written to a temporary directory for parsing and removed after the request finishes. The LLM calls go to the configured Ollama server. If that server is remote, resume text and job descriptions will be sent there.
 
 ## Roadmap
 
