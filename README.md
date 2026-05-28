@@ -5,7 +5,7 @@
 ![Ollama](https://img.shields.io/badge/AI-Ollama-534AB7)
 ![Local First](https://img.shields.io/badge/privacy-local--first-1D9E75)
 
-**Aura.ai analyzes a resume against a job description, identifies missing requirements, and generates a tailored resume draft without inventing experience.**
+Aura.ai is a resume intelligence app that compares a resume against a target job description, scores ATS fit, explains the gaps, and generates a fact-preserving optimized resume draft when the uploaded resume contains enough evidence.
 
 Built with a React dashboard, FastAPI analysis engine, local Ollama models, deterministic ATS scoring, evidence retrieval, streamed processing updates, and PDF resume export.
 
@@ -24,44 +24,24 @@ The system is designed around a simple rule: **improve presentation without fabr
 
 ## Demo Flow
 
-1. Paste a target job description.
-2. Upload a resume in PDF, DOCX, or TXT format.
-3. Watch each analysis stage run in real time.
-4. Review ATS score, matched terms, missing requirements, evidence, and recruiter feedback.
-5. Generate and download an optimized resume PDF when the evidence gate allows it.
+1. Paste a full job description.
+2. Upload a resume as PDF, DOCX, or TXT.
+3. Watch the streamed analysis pipeline run step by step.
+4. Review ATS score, matched terms, missing critical terms, recruiter feedback, and supporting evidence.
+5. Generate and download an optimized PDF resume when the evidence gate allows it.
 
-## Core Features
+## Features
 
-### Resume-to-Job Matching
-
-* Multi-signal ATS scoring across keywords, semantics, structure, measurable impact, and critical requirements.
-* Industry-aware evaluation profiles for technology, finance, healthcare, sales, marketing, and general roles.
-* Clear visibility into matched terms, missing terms, and critical gaps.
-
-### Evidence-Grounded AI Analysis
-
-* Local Ollama-powered recruiter analysis.
-* RAG-style retrieval over resume chunks using embeddings.
-* Evidence-backed suggestions grounded in the uploaded resume.
-* Structured JSON normalization with safe fallback behavior.
-
-### Safe Resume Optimization
-
-* Generation policy gate that blocks unsupported resume rewrites.
-* Fact-preserving optimized drafts based only on available evidence.
-* PDF export for approved generated resumes.
-
-### Real-Time Processing Experience
-
-* Streamed analysis pipeline with visible step-by-step progress.
-* Resume parsing for PDF, DOCX, and TXT uploads.
-* Optional spaCy enrichment for organizations, locations, contact details, and skills.
-
-### Local-First Processing
-
-* Resume files are processed through temporary storage and removed after the request finishes.
-* AI inference runs through the configured Ollama server.
-* No external LLM API is required for local operation.
+- Multi-signal ATS score with keyword, semantic, structure, impact, and critical requirement components.
+- Industry-aware scoring for tech, finance, healthcare, sales, marketing, and default roles.
+- Local Ollama-powered recruiter analysis with JSON normalization and safe fallbacks.
+- RAG-style resume chunk retrieval using Ollama embeddings.
+- Streaming progress endpoint for real-time frontend status updates.
+- Resume parsing for PDF, DOCX, and TXT files.
+- Optional spaCy enrichment for organizations, locations, email, phone, and skills.
+- Fact-preserving resume generation with a policy gate to avoid invented claims.
+- PDF export for the optimized resume.
+- Local profile override support for personal portfolio demos.
 
 ## Tech Stack
 
@@ -330,57 +310,33 @@ The analysis endpoints return a structured report consumed by the frontend:
 
 ## Resume Generation Safety
 
-Aura.ai does not treat resume rewriting as free-form content generation.
+Before exposing the app publicly, apply these deployment controls:
 
-Before generating an optimized draft, the system evaluates whether the uploaded resume contains enough evidence to support the target role. When evidence is insufficient, the app returns analysis and recommendations without producing unsupported claims.
-
-This prevents generated resumes from introducing:
-
-* Skills not found in the source resume.
-* Unverified experience or responsibilities.
-* Invented achievements or metrics.
-* Unsupported seniority or domain exposure.
-
-## Privacy
-
-Aura.ai is designed for local-first resume analysis.
-
-* Uploaded resumes are written to a temporary directory for parsing and removed after the request finishes.
-* LLM and embedding requests are sent to the configured Ollama server.
-* With a local Ollama instance, resume analysis stays within the local environment.
-* When Ollama is configured on a remote server, resume text and job descriptions are transmitted to that server.
-
-## Production Considerations
-
-Before exposing Aura.ai to external users:
-
-* Set `CORS_ORIGINS` to the deployed frontend origin instead of `*`.
-* Serve FastAPI behind a reverse proxy with HTTPS termination.
-* Use a production process manager or managed container platform.
-* Keep Ollama on a private network and never expose its port publicly.
-* Add authentication before accepting resume uploads.
-* Add rate limiting and upload throttling at the proxy or API layer.
-* Store uploaded documents only with explicit user consent.
-* Ensure logs never record resume contents, credentials, or secrets.
-* Monitor latency and memory use, especially during embedding generation.
-* Pin Python dependencies through a lock-based dependency workflow.
+- Set `CORS_ORIGINS` to the deployed frontend origin instead of `*`.
+- Put FastAPI behind a reverse proxy with HTTPS termination.
+- Run Uvicorn with a process manager such as Gunicorn/Uvicorn workers on Linux, or a managed container platform.
+- Keep Ollama reachable only by the backend. Do not expose the Ollama port directly to the internet.
+- Add authentication before accepting uploads from public users.
+- Add rate limiting and upload throttling at the proxy/API layer.
+- Send application logs to a managed log sink instead of committing log files.
+- Monitor latency and memory usage; embedding every resume chunk can be expensive.
+- Pin Python dependencies with a lock workflow before production deployment.
 
 ## Deployment Checklist
 
-* [ ] Build the frontend with `npm run build`.
-* [ ] Serve `frontend/dist` through a static host or reverse proxy.
-* [ ] Configure `VITE_API_URL` with the production backend URL.
-* [ ] Configure backend `CORS_ORIGINS` with the deployed frontend origin.
-* [ ] Pull the required Ollama models on the server.
-* [ ] Confirm `/api/health` returns a healthy response.
-* [ ] Run PDF, DOCX, and TXT upload tests.
-* [ ] Confirm optimized resume PDF export works.
-* [ ] Verify application logs do not contain resume text or secrets.
-* [ ] Add authentication and request limits before public access.
+- [ ] Build frontend with `npm run build`.
+- [ ] Serve `frontend/dist` from a static host or reverse proxy.
+- [ ] Set `VITE_API_URL` to the production API URL.
+- [ ] Set backend `CORS_ORIGINS` to the production frontend URL.
+- [ ] Pull required Ollama models on the server.
+- [ ] Confirm `/api/health` returns healthy.
+- [ ] Run a test PDF, DOCX, and TXT upload.
+- [ ] Confirm PDF export works for generated resumes.
+- [ ] Review application logs for useful error context without noisy request payloads.
 
 ## Local Configuration Overrides
 
-`backend/resume_profile_overrides.py` can load `backend/resume_profile_overrides.json` for local configuration values. The JSON file is ignored by Git because it may contain private contact information.
+`backend/resume_profile_overrides.py` can load `backend/resume_profile_overrides.json` for personal demos. That JSON file is ignored by default so each developer can keep their own demo values locally.
 
 To enable local overrides:
 
@@ -412,14 +368,14 @@ python -m py_compile main.py scorer.py llm_analysis.py parser.py extractor.py re
 
 ## Troubleshooting
 
-| Problem                                     | Resolution                                                                                |
-| ------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `Connection failed. Is the server running?` | Start FastAPI on port `8000` and confirm `VITE_API_URL`.                                  |
-| Ollama model errors                         | Run `ollama serve`, pull the configured model, and verify `OLLAMA_HOST`.                  |
-| Embedding warnings                          | Pull `nomic-embed-text`; deterministic scoring continues to work without embeddings.      |
-| spaCy model warning                         | Run `python -m spacy download en_core_web_sm`; enrichment degrades gracefully without it. |
-| CORS errors                                 | Add the frontend URL to `CORS_ORIGINS`.                                                   |
-| PDF export fails                            | Confirm `fpdf2` is installed from `backend/requirements.txt`.                             |
+| Problem | Fix |
+| --- | --- |
+| `Connection failed. Is the server running?` | Start FastAPI on port `8000` and confirm `VITE_API_URL`. |
+| Ollama model errors | Run `ollama serve`, pull the configured model, and check `OLLAMA_HOST`. |
+| Embedding warnings | Pull `nomic-embed-text`; deterministic scoring still works without embeddings. |
+| spaCy model warning | Run `python -m spacy download en_core_web_sm`; enrichment degrades gracefully without it. |
+| CORS errors | Add your frontend URL to `CORS_ORIGINS`. |
+| PDF export fails | Confirm `fpdf2` is installed from `backend/requirements.txt`. |
 
 ## Roadmap
 
