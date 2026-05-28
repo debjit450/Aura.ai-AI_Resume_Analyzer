@@ -1,13 +1,26 @@
-# Aura.ai
+# Aura.ai - AI Resume Analyzer
 
 ![React](https://img.shields.io/badge/frontend-React%20%2B%20Vite-185FA5)
 ![FastAPI](https://img.shields.io/badge/backend-FastAPI-0F6E56)
-![Ollama](https://img.shields.io/badge/LLM-Ollama-534AB7)
-![Status](https://img.shields.io/badge/status-personal%20project-BA7517)
+![Ollama](https://img.shields.io/badge/AI-Ollama-534AB7)
+![Local First](https://img.shields.io/badge/privacy-local--first-1D9E75)
 
 Aura.ai is a resume intelligence app that compares a resume against a target job description, scores ATS fit, explains the gaps, and generates a fact-preserving optimized resume draft when the uploaded resume contains enough evidence.
 
-The project is built as a personal full-stack AI portfolio project: a FastAPI analysis engine, a React dashboard, local Ollama models, deterministic ATS scoring, RAG-style resume evidence retrieval, and PDF export for the generated resume.
+Built with a React dashboard, FastAPI analysis engine, local Ollama models, deterministic ATS scoring, evidence retrieval, streamed processing updates, and PDF resume export.
+
+## What It Does
+
+Aura.ai turns a resume and a target job description into a structured compatibility report:
+
+* ATS fit score with a detailed breakdown.
+* Matched keywords and missing job requirements.
+* Recruiter-style feedback grounded in the uploaded resume.
+* Retrieved resume evidence supporting the analysis.
+* A tailored resume draft generated only when sufficient evidence exists.
+* Downloadable PDF export of the optimized resume.
+
+The system is designed around a simple rule: **improve presentation without fabricating qualifications, achievements, or experience.**
 
 ## Demo Flow
 
@@ -32,13 +45,48 @@ The project is built as a personal full-stack AI portfolio project: a FastAPI an
 
 ## Tech Stack
 
-| Layer | Tools |
-| --- | --- |
-| Frontend | React 18, Vite, Tailwind CSS, fetch streams |
-| Backend | FastAPI, Uvicorn, Pydantic |
-| NLP and scoring | scikit-learn, NumPy, spaCy, LangChain text splitters |
-| Documents | pdfplumber, python-docx, fpdf2 |
-| Local AI | Ollama chat and embedding models |
+| Layer               | Technologies                                                    |
+| ------------------- | --------------------------------------------------------------- |
+| Frontend            | React 18, Vite, Tailwind CSS, Fetch Streams                     |
+| Backend             | FastAPI, Uvicorn, Pydantic                                      |
+| AI and Retrieval    | Ollama chat models, Ollama embeddings, LangChain text splitters |
+| Scoring and NLP     | scikit-learn, NumPy, spaCy                                      |
+| Document Processing | pdfplumber, python-docx, fpdf2                                  |
+
+## Architecture
+
+```text
+Job Description + Resume Upload
+              |
+              v
+      Resume Parser Layer
+      PDF / DOCX / TXT
+              |
+              v
+     Structured Signal Extraction
+     Skills / impact / metadata
+              |
+              v
+   ATS Scoring + Requirement Matching
+              |
+              v
+     Resume Evidence Retrieval
+       Ollama Embeddings / RAG
+              |
+              v
+     Recruiter-Style AI Analysis
+              |
+              v
+       Generation Policy Gate
+        sufficient evidence?
+          /            \
+        no              yes
+        |                |
+  Analysis only     Optimized Draft
+                         |
+                         v
+                    PDF Export
+```
 
 ## Project Structure
 
@@ -47,11 +95,11 @@ The project is built as a personal full-stack AI portfolio project: a FastAPI an
 |-- backend/
 |   |-- main.py                         # FastAPI app and streaming pipeline
 |   |-- scorer.py                       # ATS and evidence scoring
-|   |-- llm_analysis.py                 # Ollama RAG insight and resume draft logic
+|   |-- llm_analysis.py                 # Ollama analysis, retrieval, and draft generation
 |   |-- parser.py                       # PDF/DOCX/TXT text extraction
-|   |-- extractor.py                    # Optional deterministic + spaCy enrichment
+|   |-- extractor.py                    # Deterministic and optional spaCy enrichment
 |   |-- resume_pdf.py                   # PDF export renderer
-|   |-- resume_profile_overrides.py     # Optional local profile override loader
+|   |-- resume_profile_overrides.py     # Optional local profile configuration loader
 |   |-- resume_profile_overrides.example.json
 |   |-- requirements.txt
 |   `-- .env.example
@@ -69,12 +117,13 @@ The project is built as a personal full-stack AI portfolio project: a FastAPI an
 
 ## Requirements
 
-- Python 3.10+
-- Node.js 20.19+ or 22.12+
-- Ollama installed and running
-- Ollama models:
-  - Chat model: `alex-recruiter` by default
-  - Embedding model: `nomic-embed-text`
+* Python 3.10+
+* Node.js 20.19+ or 22.12+
+* Ollama installed and running
+* Required Ollama models:
+
+  * Chat model: `alex-recruiter` by default
+  * Embedding model: `nomic-embed-text`
 
 Pull the embedding model:
 
@@ -82,11 +131,11 @@ Pull the embedding model:
 ollama pull nomic-embed-text
 ```
 
-If you do not have a custom `alex-recruiter` model, set `OLLAMA_MODEL` to any local chat model you have installed.
+When `alex-recruiter` is not available locally, set `OLLAMA_MODEL` to another installed Ollama chat model.
 
 ## Local Setup
 
-Clone the repo and configure the backend:
+### 1. Configure the Backend
 
 ```bash
 cd backend
@@ -97,7 +146,7 @@ python -m spacy download en_core_web_sm
 Copy-Item .env.example .env
 ```
 
-Configure the frontend:
+### 2. Configure the Frontend
 
 ```bash
 cd ..\frontend
@@ -105,13 +154,13 @@ npm install
 Copy-Item .env.example .env.local
 ```
 
-Start Ollama:
+### 3. Start Ollama
 
 ```bash
 ollama serve
 ```
 
-Run the backend:
+### 4. Run the Backend
 
 ```bash
 cd backend
@@ -119,7 +168,9 @@ cd backend
 uvicorn main:app --reload --env-file .env --host 0.0.0.0 --port 8000
 ```
 
-Run the frontend in another terminal:
+### 5. Run the Frontend
+
+In another terminal:
 
 ```bash
 cd frontend
@@ -130,20 +181,24 @@ Open `http://localhost:5173`.
 
 ## Environment Variables
 
-Backend values live in `backend/.env`:
+### Backend
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `OLLAMA_HOST` | `http://localhost:11434` | Ollama server URL used by chat and embedding clients. |
-| `OLLAMA_MODEL` | `alex-recruiter` | Local chat model used for recruiter-style feedback. |
-| `CORS_ORIGINS` | `*` in code, example uses localhost | Comma-separated frontend origins allowed by FastAPI CORS. |
+Backend configuration lives in `backend/.env`.
 
-Frontend values live in `frontend/.env.local`:
+| Variable       | Default                             | Description                                               |
+| -------------- | ----------------------------------- | --------------------------------------------------------- |
+| `OLLAMA_HOST`  | `http://localhost:11434`            | Ollama server URL used by chat and embedding clients.     |
+| `OLLAMA_MODEL` | `alex-recruiter`                    | Local chat model used for recruiter-style analysis.       |
+| `CORS_ORIGINS` | `*` in code; example uses localhost | Comma-separated frontend origins allowed by FastAPI CORS. |
 
-| Variable | Default | Description |
-| --- | --- | --- |
-| `VITE_API_URL` | `http://localhost:8000` | Backend API base URL. |
-| `VITE_REQUEST_TIMEOUT` | `1800000` | Analysis timeout in milliseconds. |
+### Frontend
+
+Frontend configuration lives in `frontend/.env.local`.
+
+| Variable               | Default                 | Description                       |
+| ---------------------- | ----------------------- | --------------------------------- |
+| `VITE_API_URL`         | `http://localhost:8000` | Backend API base URL.             |
+| `VITE_REQUEST_TIMEOUT` | `1800000`               | Analysis timeout in milliseconds. |
 
 ## API Reference
 
@@ -172,24 +227,26 @@ Content-Type: multipart/form-data
 
 Form fields:
 
-| Field | Required | Description |
-| --- | --- | --- |
-| `job_description` | Yes | Full target job description. |
-| `file` | Yes | Resume file. Supports PDF, DOCX, and TXT up to 5 MB. |
+| Field             | Required | Description                                          |
+| ----------------- | -------- | ---------------------------------------------------- |
+| `job_description` | Yes      | Full target job description.                         |
+| `file`            | Yes      | Resume file in PDF, DOCX, or TXT format, up to 5 MB. |
 
-### Streamed Analyze Resume
+### Streamed Resume Analysis
 
 ```http
 POST /api/optimize/stream
 Content-Type: multipart/form-data
 ```
 
-Returns newline-delimited JSON events:
+Returns newline-delimited JSON events during processing:
 
-- `steps`: ordered processing steps
-- `progress`: active/done/warning/error status per step
-- `result`: final analysis payload
-- `error`: structured failure message
+| Event      | Description                                                 |
+| ---------- | ----------------------------------------------------------- |
+| `steps`    | Ordered analysis pipeline stages.                           |
+| `progress` | Active, completed, warning, or error status for each stage. |
+| `result`   | Final structured analysis payload.                          |
+| `error`    | Structured failure message when processing cannot complete. |
 
 ### Export Optimized Resume PDF
 
@@ -211,7 +268,7 @@ Request body:
 
 ## Response Shape
 
-The analysis endpoints return a large report. The fields used by the UI are:
+The analysis endpoints return a structured report consumed by the frontend:
 
 ```json
 {
@@ -251,7 +308,7 @@ The analysis endpoints return a large report. The fields used by the UI are:
 }
 ```
 
-## Production Notes
+## Resume Generation Safety
 
 Before exposing the app publicly, apply these deployment controls:
 
@@ -277,22 +334,22 @@ Before exposing the app publicly, apply these deployment controls:
 - [ ] Confirm PDF export works for generated resumes.
 - [ ] Review application logs for useful error context without noisy request payloads.
 
-## Local Profile Overrides
+## Local Configuration Overrides
 
 `backend/resume_profile_overrides.py` can load `backend/resume_profile_overrides.json` for personal demos. That JSON file is ignored by default so each developer can keep their own demo values locally.
 
-To use it:
+To enable local overrides:
 
 ```bash
 cd backend
 Copy-Item resume_profile_overrides.example.json resume_profile_overrides.json
 ```
 
-Then replace the sample values with your own local-only profile data.
+Replace the sample values with the required local data before running the application.
 
 ## Development Commands
 
-Frontend:
+### Frontend
 
 ```bash
 cd frontend
@@ -301,7 +358,7 @@ npm run build
 npm run preview
 ```
 
-Backend:
+### Backend
 
 ```bash
 cd backend
@@ -322,8 +379,8 @@ python -m py_compile main.py scorer.py llm_analysis.py parser.py extractor.py re
 
 ## Roadmap
 
-- Add automated backend tests for scoring and parser edge cases.
-- Add request authentication and per-user quotas.
-- Add Docker packaging for repeatable deployment.
-- Add saved comparison reports with explicit user consent.
-- Add CI for frontend build and backend syntax checks.
+* Add automated backend tests for scoring and parser edge cases.
+* Add authentication and per-user quotas.
+* Add Docker packaging for repeatable deployment.
+* Add saved comparison reports with explicit user consent.
+* Add CI for frontend build and backend syntax validation.
