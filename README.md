@@ -3,7 +3,6 @@
 ![React](https://img.shields.io/badge/frontend-React%20%2B%20Vite-185FA5)
 ![FastAPI](https://img.shields.io/badge/backend-FastAPI-0F6E56)
 ![Ollama](https://img.shields.io/badge/LLM-Ollama-534AB7)
-![Status](https://img.shields.io/badge/status-personal%20project-BA7517)
 
 Aura.ai is a local-first resume intelligence app that compares a resume against a target job description, scores ATS fit, explains the gaps, and generates a fact-preserving optimized resume draft when the uploaded resume contains enough evidence.
 
